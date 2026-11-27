@@ -106,7 +106,7 @@ struct FavouriteRow: View {
 
     @ViewBuilder private var bodyContent: some View {
         HStack(spacing: 12) {
-            Avatar(name: contact.name, photo: model.photo(for: contact), size: 36)
+            Avatar(name: contact.name, photo: model.photo(for: contact.phones.first?.n ?? ""), size: 36)
             VStack(alignment: .leading, spacing: 1) {
                 Text(contact.name)
                 if let p = contact.phones.first {
