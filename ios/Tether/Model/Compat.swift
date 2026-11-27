@@ -38,9 +38,10 @@ extension View {
     }
 
     /// Circular counterpart for keypad controls.
-    @ViewBuilder func tetherLiquidGlassCircle() -> some View {
+    @ViewBuilder func tetherLiquidGlassCircle(tint: Color? = nil) -> some View {
         background(.thinMaterial, in: Circle())
-            .overlay(Circle().strokeBorder(.white.opacity(0.18), lineWidth: 0.7))
+            .overlay(Circle().fill(tint?.opacity(0.16) ?? .clear))
+            .overlay(Circle().strokeBorder(tint?.opacity(0.35) ?? Color.white.opacity(0.18), lineWidth: 0.7))
     }
 
     /// `onChange(of:)` with the new value only (the two-value form needs iOS 17).
