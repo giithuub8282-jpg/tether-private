@@ -31,6 +31,18 @@ extension MainActor {
 }
 
 extension View {
+    /// A restrained material surface used by the app's newer glass-style controls.
+    @ViewBuilder func tetherLiquidGlass(cornerRadius: CGFloat = 16) -> some View {
+        background(.thinMaterial, in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous).strokeBorder(.white.opacity(0.18), lineWidth: 0.7))
+    }
+
+    /// Circular counterpart for keypad controls.
+    @ViewBuilder func tetherLiquidGlassCircle() -> some View {
+        background(.thinMaterial, in: Circle())
+            .overlay(Circle().strokeBorder(.white.opacity(0.18), lineWidth: 0.7))
+    }
+
     /// `onChange(of:)` with the new value only (the two-value form needs iOS 17).
     func onChangeCompat<V: Equatable>(of value: V, _ action: @escaping (V) -> Void) -> some View {
         onChange(of: value, perform: action)
