@@ -254,7 +254,6 @@ struct Avatar: View {
     var photo: String? = nil
     var size: CGFloat = 40
 
-    /// Initials are shared by every avatar in the app; real contact photos always take precedence.
     private var initials: String {
         let words = name.split(whereSeparator: { $0.isWhitespace })
         guard let first = words.first, let firstCharacter = first.first else { return "?" }
@@ -264,19 +263,28 @@ struct Avatar: View {
         return String(firstCharacter).uppercased()
     }
 
+    private var palette: [Color] {
+        [
+            [Color(red: 0.32, green: 0.56, blue: 0.96), Color(red: 0.20, green: 0.34, blue: 0.78)],
+            [Color(red: 0.40, green: 0.72, blue: 0.83), Color(red: 0.12, green: 0.48, blue: 0.62)],
+            [Color(red: 0.69, green: 0.48, blue: 0.88), Color(red: 0.40, green: 0.27, blue: 0.68)],
+            [Color(red: 0.91, green: 0.55, blue: 0.55), Color(red: 0.70, green: 0.29, blue: 0.40)],
+            [Color(red: 0.92, green: 0.68, blue: 0.38), Color(red: 0.72, green: 0.42, blue: 0.20)],
+            [Color(red: 0.42, green: 0.70, blue: 0.55), Color(red: 0.18, green: 0.48, blue: 0.38)]
+        ][Int(UInt(bitPattern: name.hashValue) % 6)]
+    }
+
     var body: some View {
         Group {
             if let photo, let data = Data(base64Encoded: photo), let img = UIImage(data: data) {
                 Image(uiImage: img).resizable().scaledToFill()
             } else {
                 ZStack {
-                    Circle().fill(LinearGradient(
-                        colors: [Color(red: 0.69, green: 0.76, blue: 0.89),
-                                 Color(red: 0.45, green: 0.48, blue: 0.73)],
-                        startPoint: .top, endPoint: .bottom))
+                    Circle().fill(LinearGradient(colors: palette, startPoint: .topLeading, endPoint: .bottomTrailing))
+                    Circle().fill(.white.opacity(0.10).gradient)
+                        .padding(size * 0.08)
                     Text(initials)
-                        .font(.system(size: size * (initials.count > 1 ? 0.40 : 0.46),
-                                      weight: .bold))
+                        .font(.system(size: size * (initials.count > 1 ? 0.36 : 0.43), weight: .semibold, design: .rounded))
                         .foregroundStyle(.white)
                         .lineLimit(1)
                         .minimumScaleFactor(0.7)
@@ -285,6 +293,8 @@ struct Avatar: View {
         }
         .frame(width: size, height: size)
         .clipShape(Circle())
+        .overlay(Circle().strokeBorder(.white.opacity(0.38), lineWidth: max(0.8, size * 0.018)))
+        .shadow(color: .black.opacity(0.10), radius: size * 0.08, y: size * 0.035)
         .accessibilityLabel(Text(name))
     }
 }
