@@ -17,7 +17,7 @@ struct RootView: View {
             RemoteCallBanner()
             TabView(selection: $router.tab) {
                 RecentsView()
-                    .tabItem { Label("Recents", systemImage: "clock") }
+                    .tabItem { Label("Calls", systemImage: "phone") }
                     .badge(model.missedCount)
                     .tag(Router.Tab.recents)
                 ContactsView()
