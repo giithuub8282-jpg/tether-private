@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 1.2.6 — 2026-11-27
+
+- iOS: Refresh the Phone, Calls, Contacts and Messages presentation with grouped system surfaces, refined conversation rows, and consistent contact avatars. Existing call, messaging, sync and storage behavior is unchanged.
+
 ## 1.2.5 — 2026-11-25
 
 - iPhone: Tether sets its CallKit provider up again when iOS restarted its call service under the running app. Until
