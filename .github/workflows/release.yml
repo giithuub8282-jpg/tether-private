@@ -9,15 +9,14 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Existing tag to (re)build, e.g. v1.2.0"
+        description: "Version tag to build, e.g. v1.2.5 (created from main if missing)"
         required: true
 permissions:
-  contents: read
+  contents: write
 concurrency:
   group: release-${{ github.event.inputs.tag || github.ref_name }}
   cancel-in-progress: false
 env:
-  # Maven Central answers shared runners with 429 Too Many Requests at busy times; Google's mirror of it does not.
   TETHER_MAVEN_CENTRAL_MIRROR: https://maven-central.storage-download.googleapis.com/maven2/
   TAG: ${{ github.event.inputs.tag || github.ref_name }}
 
@@ -32,9 +31,12 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ env.TAG }}
+          ref: ${{ github.event_name == 'workflow_dispatch' && 'main' || env.TAG }}
       - id: v
         run: |
+          if ! [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::Invalid release tag: $TAG"; exit 1
+          fi
           version=$(tr -d '[:space:]' < VERSION)
           if [ "v$version" != "$TAG" ]; then
             echo "::error::tag $TAG does not match VERSION ($version)"; exit 1
@@ -51,6 +53,16 @@ jobs:
           case $version in *-*) pre=true ;; *) pre=false ;; esac
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "prerelease=$pre" >> "$GITHUB_OUTPUT"
+      - name: Create missing version tag for manual runs
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          git fetch --tags origin
+          if git ls-remote --exit-code --tags origin "refs/tags/$TAG" >/dev/null 2>&1; then
+            echo "Tag $TAG already exists; leaving it unchanged."
+          else
+            git tag -a "$TAG" -m "Release $TAG"
+            git push origin "refs/tags/$TAG"
+          fi
 
   android:
     name: Android APKs
@@ -201,20 +213,20 @@ jobs:
             echo
             echo "| File | Install it on |"
             echo "| --- | --- |"
-            echo "| \`Tether-A54-$VERSION*.apk\` | **The Android phone with the SIM cards** (any Android 10+ phone, not only an A54). Everyone needs this one. |"
-            echo "| \`Tether-$VERSION-unsigned.ipa\` | **Your iPhone or iPad** (iOS 16+). Sideload it with SideStore, AltStore or Sideloadly and your own Apple ID. |"
-            echo "| \`Tether-Client-$VERSION*.apk\` | **A second Android phone** used instead of an iPhone (only if you have no iPhone). |"
+            echo "| `Tether-A54-$VERSION*.apk` | **The Android phone with the SIM cards** (any Android 10+ phone, not only an A54). Everyone needs this one. |"
+            echo "| `Tether-$VERSION-unsigned.ipa` | **Your iPhone or iPad** (iOS 16+). Sideload it with SideStore, AltStore or Sideloadly and your own Apple ID. |"
+            echo "| `Tether-Client-$VERSION*.apk` | **A second Android phone** used instead of an iPhone (only if you have no iPhone). |"
             echo
             echo "- **AltStore / SideStore source** (add it once, then install and update from the app):"
-            echo "  \`https://github.com/${{ github.repository }}/releases/latest/download/altstore.json\`"
+            echo "  `https://github.com/${{ github.repository }}/releases/latest/download/altstore.json`"
             echo "- Step by step: [Install guide](https://github.com/${{ github.repository }}/blob/main/docs/INSTALL.md) ·"
             echo "  [راهنمای فارسی](https://github.com/${{ github.repository }}/blob/main/docs/fa/README.md)"
             echo "- A free Apple ID signs the iPhone app for 7 days; refresh it before then (your data and pairing are kept)."
-            echo "- From source: check out tag \`v$VERSION\` and follow docs/BUILD.md."
+            echo "- From source: check out tag `v$VERSION` and follow docs/BUILD.md."
             echo
             echo "## Verify"
             echo
-            echo "\`sha256sum -c SHA256SUMS\` and \`gh attestation verify <file> --repo ${{ github.repository }}\` (docs/RELEASING.md)."
+            echo "`sha256sum -c SHA256SUMS` and `gh attestation verify <file> --repo ${{ github.repository }}` (docs/RELEASING.md)."
           } > notes.md
           cat notes.md
       - name: Create the release
