@@ -291,7 +291,7 @@ struct RecentsView: View {
                     .aspectRatio(0.70, contentMode: .fit)
                     .overlay {
                         ZStack {
-                            if let photo = model.photo(for: contact),
+                            if let photo = model.photo(for: contact.phones.first?.n ?? ""),
                                let data = Data(base64Encoded: photo), let img = UIImage(data: data) {
                                 Image(uiImage: img).resizable().scaledToFill()
                                     .frame(width: 70, height: 70).clipShape(Circle())
