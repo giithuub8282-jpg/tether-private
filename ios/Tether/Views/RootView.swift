@@ -271,7 +271,7 @@ struct Avatar: View {
             [Color(red: 0.91, green: 0.55, blue: 0.55), Color(red: 0.70, green: 0.29, blue: 0.40)],
             [Color(red: 0.92, green: 0.68, blue: 0.38), Color(red: 0.72, green: 0.42, blue: 0.20)],
             [Color(red: 0.42, green: 0.70, blue: 0.55), Color(red: 0.18, green: 0.48, blue: 0.38)]
-        ][Int(UInt(bitPattern: name.hashValue) % 6)]
+        ][Int(name.unicodeScalars.reduce(UInt(0)) { $0 &* 31 &+ UInt($1.value) } % 6)]
     }
 
     var body: some View {
