@@ -100,6 +100,8 @@ struct RecentsView: View {
     private var callsBaseContent: some View {
         callsList
             .listStyle(.plain)
+            .scrollContentBackground(.hidden)
+            .background(Color(uiColor: .systemGroupedBackground))
             .safeAreaInset(edge: .top, spacing: 8) {
                 favouritesStrip
             }
@@ -179,8 +181,9 @@ struct RecentsView: View {
             Spacer(minLength: 8)
             callActions(entry)
         }
-        .padding(.vertical, 6)
+        .padding(.vertical, 8)
         .contentShape(Rectangle())
+        .listRowBackground(Color(uiColor: .secondarySystemGroupedBackground).opacity(0.72))
         .listRowInsets(EdgeInsets(top: 5, leading: 14, bottom: 5, trailing: 14))
         .onTapGesture { model.dial(entry.num, sub: entry.sub) }
         .swipeActions(edge: .trailing, allowsFullSwipe: true) {
@@ -374,7 +377,7 @@ struct KeypadView: View {
         VStack(spacing: 18) {
             Spacer()
             Text(number.isEmpty ? " " : model.formatted(number))
-                .font(.system(size: 36, weight: .regular, design: .rounded))
+                 .font(.system(size: 36, weight: .light, design: .rounded))
                 .lineLimit(1).minimumScaleFactor(0.5)
                 .environment(\.layoutDirection, .leftToRight)
                 .contextMenu {
