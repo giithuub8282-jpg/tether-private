@@ -415,7 +415,7 @@ struct KeypadView: View {
                             }
                             .buttonStyle(.plain)
                             // Hold 0 for "+" (the tap that ends the hold must not add a 0 as well).
-                            .simultaneousGesture(LongPressGesture().onEnded { _ in if k.0 == "0" { number.append("+"); longPressedZero = true } })
+                            .onLongPressGesture { if k.0 == "0" { number.append("+"); longPressedZero = true } }
                         }
                     }
                     .frame(maxWidth: .infinity, alignment: .center)
