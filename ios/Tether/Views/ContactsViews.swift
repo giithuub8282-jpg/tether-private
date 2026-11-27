@@ -56,6 +56,7 @@ struct ContactsView: View {
             .scrollDismissesKeyboard(.immediately)
             .refreshable { model.requestSync() }
             .navigationTitle("Contacts")
+            .navigationBarTitleDisplayMode(.large)
             .toolbar {
                 ToolbarItem(placement: .navigationBarTrailing) {
                     Button { hideKeyboard(); adding = true } label: { Image(systemName: "plus") }.disabled(!model.linkState.isConnected)
