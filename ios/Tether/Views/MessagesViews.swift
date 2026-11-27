@@ -33,11 +33,14 @@ struct MessagesView: View {
             NavigationStack(path: $path) {
                 conversationList
                     .listStyle(.plain)
+                    .scrollContentBackground(.hidden)
+                    .background(Color(uiColor: .systemGroupedBackground))
                     .overlay { emptyConversationOverlay }
                     .safeAreaInset(edge: .bottom, spacing: 0) { floatingSearchAndCompose }
                     .scrollDismissesKeyboard(.immediately)
                     .refreshable { model.requestSync() }
                     .navigationTitle("Messages")
+                    .navigationBarTitleDisplayMode(.large)
                     .environment(\.editMode, $editMode)
                     .toolbarBackground(.visible, for: .navigationBar)
                     .toolbar { messagesToolbar }
@@ -299,9 +302,10 @@ struct ConversationRow: View {
                     .truncationMode(.tail)
             }
         }
-        .padding(.vertical, 5)
+        .padding(.vertical, 7)
         .contentShape(Rectangle())
-        .listRowInsets(EdgeInsets(top: 7, leading: 10, bottom: 7, trailing: 14))
+        .listRowBackground(Color(uiColor: .secondarySystemGroupedBackground).opacity(0.78))
+        .listRowInsets(EdgeInsets(top: 6, leading: 12, bottom: 6, trailing: 14))
         .alignmentGuide(.listRowSeparatorLeading) { _ in 70 }
     }
 }
@@ -521,7 +525,7 @@ private struct MessageAvatar: View {
                                        startPoint: .topLeading, endPoint: .bottomTrailing)
                     )
                     Image(systemName: "person.fill")
-                        .font(.system(size: size * 0.43, weight: .medium))
+                         .font(.system(size: size * 0.43, weight: .semibold, design: .rounded))
                         .foregroundStyle(.white.opacity(0.96))
                 }
                 .frame(width: size, height: size)
