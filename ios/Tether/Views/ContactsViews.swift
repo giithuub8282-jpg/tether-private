@@ -10,8 +10,11 @@ struct ContactsView: View {
     var body: some View { WithPerceptionTracking { bodyContent } }
 
     @ViewBuilder private var bodyContent: some View {
-        NavigationStack {
-            List {
+        NavigationStack { contactsList }
+    }
+
+    private var contactsList: some View {
+        List {
                 // Favourites first, as in the Phone app (the Android phone's starred contacts).
                 if search.isEmpty && !model.favourites.isEmpty {
                     Section("Favourites") {
