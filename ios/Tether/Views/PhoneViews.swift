@@ -34,6 +34,7 @@ struct RecentsView: View {
     private var callsScreen: some View {
         callsPresentedContent
             .navigationTitle("Calls")
+            .navigationBarTitleDisplayMode(.large)
             .environment(\.editMode, $editMode)
             .toolbarBackground(.visible, for: .navigationBar)
             .toolbar { callsToolbar }
