@@ -1,6 +1,4 @@
-# Builds and publishes a GitHub Release when a version tag (v1.2.3, v1.2.3-rc.1) is pushed: Android APKs of the A54
-# app and the Android client, an unsigned iPhone app (.ipa) for sideloading tools that re-sign, SHA256SUMS and build
-# provenance attestations, and altstore.json (an AltStore / SideStore source for the IPA, tools/altstore-source.py).
+# Builds and publishes an unsigned iPhone IPA and release metadata.
 # Tags are made by tools/release.sh; see docs/RELEASING.md.
 name: Release
 on:
@@ -60,67 +58,11 @@ jobs:
           if git ls-remote --exit-code --tags origin "refs/tags/$TAG" >/dev/null 2>&1; then
             echo "Tag $TAG already exists; leaving it unchanged."
           else
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git tag -a "$TAG" -m "Release $TAG"
             git push origin "refs/tags/$TAG"
           fi
-
-  android:
-    name: Android APKs
-    needs: check
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          ref: ${{ env.TAG }}
-      - uses: actions/setup-java@v6
-        with:
-          distribution: temurin
-          java-version: "17"
-      - uses: gradle/actions/setup-gradle@v6
-      - name: Release key from the repository secrets
-        id: key
-        env:
-          KEYSTORE_BASE64: ${{ secrets.TETHER_KEYSTORE_BASE64 }}
-          KEYSTORE_PASSWORD: ${{ secrets.TETHER_KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.TETHER_KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.TETHER_KEY_PASSWORD }}
-        run: |
-          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASSWORD" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASSWORD" ]; then
-            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
-            {
-              echo "tether.signing.storeFile=$RUNNER_TEMP/release.jks"
-              echo "tether.signing.storePassword=$KEYSTORE_PASSWORD"
-              echo "tether.signing.keyAlias=$KEY_ALIAS"
-              echo "tether.signing.keyPassword=$KEY_PASSWORD"
-            } >> android/local.properties
-            echo "suffix=" >> "$GITHUB_OUTPUT"
-          else
-            echo "::warning::no release key in the repository secrets: the APKs are signed with a throw-away debug key"
-            echo "suffix=-debug-signed" >> "$GITHUB_OUTPUT"
-          fi
-      - name: Unit tests and release builds
-        working-directory: android
-        run: >
-          ./gradlew --console=plain
-          :core:testDebugUnitTest :app:testDebugUnitTest :helper:testDebugUnitTest :client:testDebugUnitTest
-          :app:assembleRelease :client:assembleRelease
-      - name: Name the APKs
-        env:
-          VERSION: ${{ needs.check.outputs.version }}
-          SUFFIX: ${{ steps.key.outputs.suffix }}
-        run: |
-          mkdir -p dist
-          cp android/app/build/outputs/apk/release/app-release.apk "dist/Tether-A54-$VERSION$SUFFIX.apk"
-          cp android/client/build/outputs/apk/release/client-release.apk "dist/Tether-Client-$VERSION$SUFFIX.apk"
-          aapt2=$(find "$ANDROID_HOME/build-tools" -name aapt2 | sort | tail -1)
-          "$aapt2" dump badging "dist/Tether-A54-$VERSION$SUFFIX.apk" | head -1
-          rm -f "$RUNNER_TEMP/release.jks"
-      - uses: actions/upload-artifact@v7
-        with:
-          name: android
-          path: dist/
-          if-no-files-found: error
 
   apple:
     name: iPhone app (unsigned) and Swift package
@@ -159,7 +101,7 @@ jobs:
 
   release:
     name: GitHub Release
-    needs: [check, android, apple]
+    needs: [check, apple]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -192,7 +134,6 @@ jobs:
       - uses: actions/attest-build-provenance@v4
         with:
           subject-path: |
-            dist/*.apk
             dist/*.ipa
       - name: Release notes
         env:
@@ -200,12 +141,6 @@ jobs:
         run: |
           sudo apt-get install -y zsh >/dev/null
           {
-            if ls dist/*-debug-signed.apk >/dev/null 2>&1; then
-              echo "> **The APKs of this release are signed with a throw-away debug key**, not the project's release"
-              echo "> key (the repository has no signing secrets). Use them for testing; a later release-signed APK needs"
-              echo "> an uninstall first."
-              echo
-            fi
             echo "## What changed"
             zsh tools/release.sh --notes "$VERSION"
             echo
@@ -213,9 +148,7 @@ jobs:
             echo
             echo "| File | Install it on |"
             echo "| --- | --- |"
-            echo "| `Tether-A54-$VERSION*.apk` | **The Android phone with the SIM cards** (any Android 10+ phone, not only an A54). Everyone needs this one. |"
             echo "| `Tether-$VERSION-unsigned.ipa` | **Your iPhone or iPad** (iOS 16+). Sideload it with SideStore, AltStore or Sideloadly and your own Apple ID. |"
-            echo "| `Tether-Client-$VERSION*.apk` | **A second Android phone** used instead of an iPhone (only if you have no iPhone). |"
             echo
             echo "- **AltStore / SideStore source** (add it once, then install and update from the app):"
             echo "  `https://github.com/${{ github.repository }}/releases/latest/download/altstore.json`"
