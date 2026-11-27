@@ -25,7 +25,7 @@ struct ContactsView: View {
                                 ContactDetailView(contact: c)
                             } label: {
                                 HStack(spacing: 12) {
-                                    Avatar(name: c.name, photo: model.photo(for: c), size: 36)
+                                    Avatar(name: c.name, photo: model.photo(for: c.phones.first?.n ?? ""), size: 36)
                                     contactName(c.name).lineLimit(1)
                                     if c.starred {
                                         Image(systemName: "star.fill")
