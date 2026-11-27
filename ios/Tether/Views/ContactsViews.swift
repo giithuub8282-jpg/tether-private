@@ -67,7 +67,6 @@ struct ContactsView: View {
             }
             .sheet(isPresented: $adding) { AddContactView().environment(\.appModel, AppModel.shared).environment(\.router, Router.shared) }
         }
-    }
 
     /// "Ali Amini": given names regular, family name (last word) semibold.
     private func contactName(_ full: String) -> Text {
@@ -146,7 +145,7 @@ struct ContactDetailView: View {
         List {
             Section {
                 VStack(spacing: 10) {
-                    Avatar(name: contact.name, photo: model.photo(for: contact), size: 96)
+                    Avatar(name: contact.name, photo: model.photo(for: contact.phones.first?.n ?? ""), size: 96)
                     Text(contact.name).font(.title2.weight(.semibold))
                 }
                 .frame(maxWidth: .infinity)
@@ -296,7 +295,7 @@ struct EditContactView: View {
         NavigationStack {
             Form {
                 Section {
-                    HStack { Spacer(); Avatar(name: name.isEmpty ? contact.name : name, photo: model.photo(for: contact), size: 80); Spacer() }
+                    HStack { Spacer(); Avatar(name: name.isEmpty ? contact.name : name, photo: model.photo(for: contact.phones.first?.n ?? ""), size: 80); Spacer() }
                         .listRowBackground(Color.clear)
                     TextField("Name", text: $name)
                 }
