@@ -3,6 +3,7 @@ on:
   push:
     branches:
       - fix/android17-audiotrack-attribution
+      - fix/a07-mediatek-mic-echo
     paths:
       - "android/**"
       - ".github/workflows/android-apk.yml"
