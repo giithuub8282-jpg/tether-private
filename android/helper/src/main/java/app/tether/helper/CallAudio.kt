@@ -492,9 +492,17 @@ object CallAudio {
         val s = (soc ?: "").lowercase(); val p = (platform ?: "").lowercase(); val h = (hardware ?: "").lowercase()
         val qualcomm = s == "qti" || s.contains("qualcomm") || h == "qcom" ||
             Regex("^(msm|sdm|sm|apq|qcs|lahaina|kona|taro|kalama|pineapple|sun|lito|bengal|holi|trinket|atoll|parrot|crow|blair)").containsMatchIn(p)
-        if (manufacturer.equals("samsung", ignoreCase = true)) return if (qualcomm) Silence.SAMSUNG_QUALCOMM else Silence.SAMSUNG
+        // Samsung also ships MediaTek phones (for example Galaxy A07 4G / MT6789).
+        // Detect the SoC before the generic Samsung branch: these devices need MediaTek's
+        // SpeechCall UL/DL mute parameters, not Samsung Exynos voice-control parameters.
+        val mediatek = s.contains("mediatek") || p.startsWith("mt") || h.startsWith("mt")
+        if (manufacturer.equals("samsung", ignoreCase = true)) return when {
+            qualcomm -> Silence.SAMSUNG_QUALCOMM
+            mediatek -> Silence.MEDIATEK
+            else -> Silence.SAMSUNG
+        }
         return when {
-            s.contains("mediatek") || p.startsWith("mt") || h.startsWith("mt") -> Silence.MEDIATEK
+            mediatek -> Silence.MEDIATEK
             qualcomm -> Silence.QUALCOMM
             else -> Silence.OTHER
         }
