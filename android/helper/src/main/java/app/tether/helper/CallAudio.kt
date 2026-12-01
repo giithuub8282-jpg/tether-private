@@ -254,14 +254,18 @@ object CallAudio {
 
     private fun buildTrack(rate: Int, usage: Int, lowLatency: Boolean = true): AudioTrack {
         val min = AudioTrack.getMinBufferSize(rate, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT)
-        return AudioTrack.Builder()
+        val builder = AudioTrack.Builder()
             .setAudioAttributes(AudioAttributes.Builder().setUsage(usage)
                 .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
             .setAudioFormat(outFormat(rate))
             .setBufferSizeInBytes(min)
             .setTransferMode(AudioTrack.MODE_STREAM)
             .setPerformanceMode(if (lowLatency) AudioTrack.PERFORMANCE_MODE_LOW_LATENCY else AudioTrack.PERFORMANCE_MODE_NONE)
-            .build()
+        // The helper runs under app_process (uid 2000), not inside an Application. On Android 12+,
+        // AudioTrack.Builder must receive the shell Context explicitly so AudioTrack can resolve
+        // a valid AttributionSource. AudioRecord.Builder already does this in buildRecord().
+        if (Build.VERSION.SDK_INT >= 31) builder.setContext(ShellEnv.context)
+        return builder.build()
     }
 
     /** The device type a just-started track is routed to, waiting up to [ms] for the policy to route it (-1: none). */
