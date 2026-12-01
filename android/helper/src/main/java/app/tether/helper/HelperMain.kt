@@ -175,6 +175,9 @@ object HelperMain {
         private val planLock = Any()
         /** The call's audio paths are open (the open thread finished); until then a mic change is only noted. */
         @Volatile private var pathsOpen = false
+        /** Last START settings, retained only so a dead Android audio server can be reopened once. */
+        @Volatile private var activeConfig: JSONObject? = null
+        @Volatile private var recoveryPending = false
 
         /**
          * The app says whether the bridged call is active (connected). Before that the iPhone's voice is dropped: a real
@@ -327,6 +330,7 @@ object HelperMain {
 
         private fun start(cfg: JSONObject) = withAudio {
             stop()
+            activeConfig = JSONObject(cfg.toString())
             val rate = cfg.optInt("rate", 16000)
             this.rate = rate
             val errors = JSONArray()
@@ -431,6 +435,34 @@ object HelperMain {
                 .put("mic", runCatching { micJson() }.getOrDefault(JSONObject())).put("uplink", runCatching { uplinkJson() }.getOrDefault(JSONObject()))
         }
 
+        /** Reopen this call once if Android reports a dead AudioRecord/AudioTrack or audio server. */
+        private fun requestAudioRecovery(gen: Int, source: String, error: Throwable) {
+            val detail = CallAudio.describe(error)
+            val dead = detail.contains("DeadSystemException", ignoreCase = true) ||
+                detail.contains("DEAD_OBJECT", ignoreCase = true) || detail.contains("dead object", ignoreCase = true)
+            if (!dead || !running || callGen != gen || recoveryPending) return
+            recoveryPending = true
+            ShellEnv.log("audio recovery requested by $source: $detail")
+            autoDiag("audio-dead-$source")
+            val cfg = activeConfig?.let { JSONObject(it.toString()) }
+            if (cfg == null) { recoveryPending = false; return }
+            Thread({
+                try {
+                    Thread.sleep(350)
+                    withAudio {
+                        if (running && callGen == gen && recoveryPending) {
+                            ShellEnv.log("reopening call audio paths after $source failure")
+                            recoveryPending = false
+                            start(cfg)
+                        }
+                    }
+                } catch (t: Throwable) {
+                    recoveryPending = false
+                    ShellEnv.log("audio recovery failed: " + CallAudio.describe(t))
+                }
+            }, "audio-recovery").apply { isDaemon = true; start() }
+        }
+
         /** An automatic snapshot (a dead path, a call's end): the fast part now, the rest on its own thread. */
         private fun autoDiag(trigger: String) {
             val own = ownState()
@@ -457,7 +489,10 @@ object HelperMain {
                     var windowMin = Int.MAX_VALUE
                     var windowReads = 0
                     while (running && callGen == gen) {
-                        val n = c.read(buf)
+                        val n = try { c.read(buf) } catch (t: Throwable) {
+                            requestAudioRecovery(gen, "capture-read", t)
+                            break
+                        }
                         if (n <= 0) { if (n < 0) break; Thread.sleep(2); continue }   // a stuck record: no busy spin
                         val nz = CallAudio.nonZero(buf, n)
                         downMeter.add(n, nz); watchMeter.add(n, nz)
@@ -503,7 +538,10 @@ object HelperMain {
                         val s = buf.take(100) ?: continue
                         if (epoch != activeEpoch) { epoch = activeEpoch; writes = 0 }
                         if (s.isEmpty()) continue   // a quiet frame cut whole
-                        try { inj.write(s) } catch (e: Exception) { break }
+                        try { inj.write(s) } catch (e: Throwable) {
+                            requestAudioRecovery(gen, "track-write", e)
+                            break
+                        }
                         stats.upWrites++
                         val level = CallAudio.rms(s, s.size)
                         meter.add(level)
@@ -884,6 +922,8 @@ object HelperMain {
             if (running) info(JSONObject().put("stats", stats.json(rate, up).put("injectUnderruns", inject?.underruns() ?: -1)
                 .put("injectBufferFrames", inject?.bufferFrames() ?: -1).put("uplink", uplinkJson()).put("mic", micJson())))
             running = false
+            recoveryPending = false
+            activeConfig = null
             callGen++
             checkGen++
             redirectGen++
